@@ -1,0 +1,235 @@
+@startuml class-frontend
+!include visio-theme.iuml
+
+title Diagrama de Clases — Frontend (Angular)
+caption UML 2.5 · Prueba Técnica XpertGroup
+
+' ==========================================
+'  MODELOS
+' ==========================================
+package "Core / Models" as Models <<Domain>> #FFFFFF {
+
+  class "Breed" as BreedModel <<Interface>> {
+    + id: string
+    + name: string
+    + temperament: string
+    + origin: string
+    + description: string
+    + life_span: string
+    + weight: { imperial, metric }
+    + adaptability: number
+    + affection_level: number
+    + energy_level: number
+    + intelligence: number
+    + wikipedia_url?: string
+  }
+
+  class "CatImage" as CatImgModel <<Interface>> {
+    + id: string
+    + url: string
+    + width: number
+    + height: number
+  }
+
+  class "User" as UserModel <<Interface>> {
+    + email: string
+    + nombre: string
+    + createdAt: string
+  }
+
+  class "AuthResponse" as AuthResp <<Interface>> {
+    + token: string
+    + user: User
+  }
+}
+
+' ==========================================
+'  SERVICIOS
+' ==========================================
+package "Core / Services" as Services #F2F2F2 {
+
+  class "AuthService" as AuthSvc <<Injectable>> {
+    - http: HttpClient
+    - apiUrl: string
+    + user: Signal<User | null>
+    + isAuthenticated: Signal<boolean>
+    --
+    + login(email, password): Observable<AuthResponse>
+    + register(email, password, nombre): Observable<AuthResponse>
+    + logout(): void
+    + getToken(): string | null
+  }
+
+  class "BreedService" as BreedSvc <<Injectable>> {
+    - http: HttpClient
+    - apiUrl: string
+    --
+    + getBreeds(): Observable<Breed[]>
+    + getBreedById(id): Observable<Breed>
+    + searchBreeds(query): Observable<Breed[]>
+  }
+
+  class "ImageService" as ImgSvc <<Injectable>> {
+    - http: HttpClient
+    - apiUrl: string
+    --
+    + getImagesByBreedId(breedId): Observable<CatImage[]>
+  }
+}
+
+' ==========================================
+'  GUARDS E INTERCEPTORS
+' ==========================================
+package "Core / Security" as Security #E2EFDA {
+
+  class "AuthGuard" as Guard <<CanActivate>> {
+    - authService: AuthService
+    - router: Router
+    + canActivate(): boolean
+  }
+
+  class "AuthInterceptor" as Interceptor <<HttpInterceptorFn>> {
+    + intercept(req, next): Observable<HttpEvent>
+  }
+}
+
+' ==========================================
+'  PAGES (Smart Components)
+' ==========================================
+package "Feature: Breeds / Pages" as BreedPages #D6E4F0 {
+
+  class "BreedExplorerComponent" as Explorer <<Page>> {
+    + breeds: Signal<Breed[]>
+    + selectedBreed: Signal<Breed | null>
+    + images: Signal<CatImage[]>
+    + loading: Signal<boolean>
+    + loadingImages: Signal<boolean>
+    + error: Signal<boolean>
+    --
+    + ngOnInit(): void
+    + loadBreeds(): void
+    + onBreedSelected(breedId): void
+  }
+
+  class "BreedSearchComponent" as Search <<Page>> {
+    + searchQuery: string
+    + allBreeds: Signal<Breed[]>
+    + filteredBreeds: Signal<Breed[]>
+    + loading: Signal<boolean>
+    + error: Signal<boolean>
+    + searched: Signal<boolean>
+    --
+    + ngOnInit(): void
+    + search(): void
+    + clearSearch(): void
+    + retry(): void
+  }
+}
+
+package "Feature: Auth / Pages" as AuthPages #D6E4F0 {
+
+  class "LoginComponent" as Login <<Page>> {
+    + email: string
+    + password: string
+    + loading: Signal<boolean>
+    + errorMsg: Signal<string>
+    --
+    + onSubmit(): void
+  }
+
+  class "RegisterComponent" as Register <<Page>> {
+    + nombre: string
+    + email: string
+    + password: string
+    + loading: Signal<boolean>
+    + errorMsg: Signal<string>
+    --
+    + onSubmit(): void
+  }
+}
+
+package "Feature: Profile / Pages" as ProfilePages #D6E4F0 {
+
+  class "UserProfileComponent" as Profile <<Page>> {
+    + authService: AuthService
+    --
+    + logout(): void
+  }
+}
+
+' ==========================================
+'  DUMB COMPONENTS
+' ==========================================
+package "Feature: Breeds / Components" as BreedComps #FCE4D6 {
+
+  class "BreedSelectorComponent" as Selector <<Dumb>> {
+    + @Input() breeds: Breed[]
+    + @Output() breedSelected: EventEmitter<string>
+  }
+
+  class "BreedCarouselComponent" as Carousel <<Dumb>> {
+    + @Input() images: CatImage[]
+    + currentIndex: Signal<number>
+    --
+    + prev(): void
+    + next(): void
+    + goTo(index): void
+  }
+
+  class "BreedInfoCardComponent" as InfoCard <<Dumb>> {
+    + @Input() breed: Breed | null
+    --
+    + temperaments: string[]  «getter»
+    + stats: StatItem[]  «getter»
+  }
+
+  class "BreedTableComponent" as Table <<Dumb>> {
+    + @Input() breeds: Breed[]
+    + @Output() breedClicked: EventEmitter<string>
+    + dataSource: MatTableDataSource<Breed>
+    --
+    + ngAfterViewInit(): void
+    + ngOnChanges(): void
+  }
+}
+
+' ==========================================
+'  RELACIONES
+' ==========================================
+
+' Pages → Services
+Explorer --> BreedSvc : inyecta
+Explorer --> ImgSvc : inyecta
+Search --> BreedSvc : inyecta
+Login --> AuthSvc : inyecta
+Register --> AuthSvc : inyecta
+Profile --> AuthSvc : inyecta
+
+' Pages → Dumb Components
+Explorer *-- Selector : contiene
+Explorer *-- Carousel : contiene
+Explorer *-- InfoCard : contiene
+Explorer *-- Table : contiene
+Search *-- Table : contiene
+
+' Services → Models
+BreedSvc ..> BreedModel : produce
+ImgSvc ..> CatImgModel : produce
+AuthSvc ..> UserModel : produce
+AuthSvc ..> AuthResp : produce
+
+' Security
+Guard --> AuthSvc : verifica
+Interceptor --> AuthSvc : lee token
+Guard ..> Profile : protege
+
+legend right
+  |= Patrón |= Color |= Descripción |
+  | Models | <#FFFFFF> | Interfaces TypeScript |
+  | Services | <#F2F2F2> | Inyectables Angular |
+  | Security | <#E2EFDA> | Guards, interceptors |
+  | Pages | <#D6E4F0> | Smart components |
+  | Components | <#FCE4D6> | Dumb / presentational |
+end legend
+
+@enduml

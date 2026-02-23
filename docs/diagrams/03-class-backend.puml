@@ -1,0 +1,246 @@
+@startuml class-backend
+!include visio-theme.iuml
+
+title Diagrama de Clases — Backend (Clean Architecture)
+caption UML 2.5 · Prueba Técnica XpertGroup
+
+' ==========================================
+'  CAPA DE DOMINIO
+' ==========================================
+package "Domain Layer" as DomainLayer <<Domain>> #FFFFFF {
+
+  interface "ICatApiService" as ICatApi {
+    + getBreeds(): Promise<Breed[]>
+    + getBreedById(breedId: string): Promise<Breed | null>
+    + searchBreeds(query: string): Promise<Breed[]>
+    + getImagesByBreedId(breedId: string, limit?: number): Promise<CatImage[]>
+  }
+
+  interface "IUserRepository" as IUserRepo {
+    + findByEmail(email: string): Promise<User | null>
+    + create(user: CreateUserDto): Promise<User>
+  }
+
+  interface "IHashService" as IHash {
+    + hash(value: string): Promise<string>
+    + compare(value: string, hashed: string): Promise<boolean>
+  }
+
+  class "Breed" as Breed <<Entity>> {
+    + id: string
+    + name: string
+    + temperament: string
+    + origin: string
+    + description: string
+    + life_span: string
+    + weight: WeightRange
+    + adaptability: number
+    + affection_level: number
+    + energy_level: number
+    + intelligence: number
+    + wikipedia_url?: string
+    + reference_image_id?: string
+  }
+
+  class "User" as UserEntity <<Entity>> {
+    + id?: string
+    + email: string
+    + password: string
+    + nombre: string
+    + createdAt?: Date
+    + updatedAt?: Date
+  }
+
+  class "CatImage" as CatImage <<Entity>> {
+    + id: string
+    + url: string
+    + width: number
+    + height: number
+  }
+
+  abstract class "DomainError" as DomErr {
+    + message: string
+    + statusCode: number
+  }
+
+  class "NotFoundError" as NFErr <<404>> {
+    + statusCode: 404
+  }
+  class "ValidationError" as ValErr <<400>> {
+    + statusCode: 400
+  }
+  class "AuthError" as AuthErr <<401>> {
+    + statusCode: 401
+  }
+  class "ConflictError" as ConfErr <<409>> {
+    + statusCode: 409
+  }
+
+  DomErr <|-- NFErr
+  DomErr <|-- ValErr
+  DomErr <|-- AuthErr
+  DomErr <|-- ConfErr
+}
+
+' ==========================================
+'  CAPA DE APLICACIÓN
+' ==========================================
+package "Application Layer" as AppLayer <<Application>> #F2F2F2 {
+
+  class "GetBreedsUseCase" as GetBreedsUC <<UseCase>> {
+    - catApiService: ICatApiService
+    + execute(): Promise<Breed[]>
+  }
+
+  class "GetBreedByIdUseCase" as GetByIdUC <<UseCase>> {
+    - catApiService: ICatApiService
+    + execute(breedId: string): Promise<Breed>
+  }
+
+  class "SearchBreedsUseCase" as SearchUC <<UseCase>> {
+    - catApiService: ICatApiService
+    + execute(query: string): Promise<Breed[]>
+  }
+
+  class "GetImagesByBreedUseCase" as GetImgsUC <<UseCase>> {
+    - catApiService: ICatApiService
+    + execute(breedId: string, limit?: number): Promise<CatImage[]>
+  }
+
+  class "LoginUseCase" as LoginUC <<UseCase>> {
+    - userRepository: IUserRepository
+    - hashService: IHashService
+    - jwtSecret: string
+    + execute(dto: LoginDto): Promise<AuthResponse>
+  }
+
+  class "RegisterUseCase" as RegisterUC <<UseCase>> {
+    - userRepository: IUserRepository
+    - hashService: IHashService
+    + execute(dto: RegisterDto): Promise<UserWithoutPassword>
+  }
+
+  class "LoginDto" as LoginDto <<DTO>> {
+    + email: string
+    + password: string
+  }
+
+  class "RegisterDto" as RegDto <<DTO>> {
+    + email: string
+    + password: string
+    + nombre: string
+  }
+}
+
+' ==========================================
+'  CAPA DE PRESENTACIÓN
+' ==========================================
+package "Presentation Layer" as PresLayer <<Presentation>> #D6E4F0 {
+
+  class "BreedController" as BreedCtrl <<Controller>> {
+    - getBreedsUC: GetBreedsUseCase
+    - getBreedByIdUC: GetBreedByIdUseCase
+    - searchBreedsUC: SearchBreedsUseCase
+    + getAll(req, res, next): Promise<void>
+    + getById(req, res, next): Promise<void>
+    + search(req, res, next): Promise<void>
+  }
+
+  class "ImageController" as ImgCtrl <<Controller>> {
+    - getImagesByBreedUC: GetImagesByBreedUseCase
+    + getByBreedId(req, res, next): Promise<void>
+  }
+
+  class "UserController" as UserCtrl <<Controller>> {
+    - loginUC: LoginUseCase
+    - registerUC: RegisterUseCase
+    + login(req, res, next): Promise<void>
+    + register(req, res, next): Promise<void>
+  }
+
+  class "errorHandler" as ErrMW <<Middleware>> {
+    + handle(err, req, res, next): void
+  }
+}
+
+' ==========================================
+'  CAPA DE INFRAESTRUCTURA
+' ==========================================
+package "Infrastructure Layer" as InfraLayer <<Infrastructure>> #FCE4D6 {
+
+  class "CatApiServiceImpl" as CatApiImpl <<Adapter>> {
+    - client: AxiosInstance
+    - apiKey: string
+    + getBreeds(): Promise<Breed[]>
+    + getBreedById(breedId): Promise<Breed | null>
+    + searchBreeds(query): Promise<Breed[]>
+    + getImagesByBreedId(breedId, limit): Promise<CatImage[]>
+  }
+
+  class "MongoUserRepository" as MongoRepo <<Adapter>> {
+    + findByEmail(email): Promise<User | null>
+    + create(user): Promise<User>
+  }
+
+  class "BcryptHashService" as BcryptSvc <<Adapter>> {
+    - SALT_ROUNDS: number = 10
+    + hash(value): Promise<string>
+    + compare(value, hashed): Promise<boolean>
+  }
+
+  class "DIContainer" as DI <<Factory>> {
+    + controllers: Controllers
+    --
+    {static} Instancia singletons
+    de servicios y use cases
+  }
+}
+
+' ==========================================
+'  RELACIONES
+' ==========================================
+
+' Composición: Controllers → UseCases
+BreedCtrl *-- GetBreedsUC
+BreedCtrl *-- GetByIdUC
+BreedCtrl *-- SearchUC
+ImgCtrl *-- GetImgsUC
+UserCtrl *-- LoginUC
+UserCtrl *-- RegisterUC
+
+' Dependencia: UseCases → Interfaces
+GetBreedsUC --> ICatApi
+GetByIdUC --> ICatApi
+SearchUC --> ICatApi
+GetImgsUC --> ICatApi
+LoginUC --> IUserRepo
+LoginUC --> IHash
+RegisterUC --> IUserRepo
+RegisterUC --> IHash
+
+' Implementación: Infraestructura → Interfaces
+CatApiImpl ..|> ICatApi
+MongoRepo ..|> IUserRepo
+BcryptSvc ..|> IHash
+
+' DTOs
+LoginUC ..> LoginDto : recibe
+RegisterUC ..> RegDto : recibe
+
+' Errores
+ErrMW ..> DomErr : captura
+
+' DI
+DI ..> BreedCtrl : crea
+DI ..> ImgCtrl : crea
+DI ..> UserCtrl : crea
+
+legend right
+  |= Capa |= Color |= Responsabilidad |
+  | Domain | <#FFFFFF> | Entidades, interfaces, errores |
+  | Application | <#F2F2F2> | Casos de uso, DTOs |
+  | Presentation | <#D6E4F0> | Controllers, middleware |
+  | Infrastructure | <#FCE4D6> | Implementaciones, BD, API |
+end legend
+
+@enduml

@@ -1,0 +1,77 @@
+@startuml use-case
+!include visio-theme.iuml
+
+title Diagrama de Casos de Uso — Cat Explorer App
+caption UML 2.5 · Prueba Técnica XpertGroup
+
+left to right direction
+
+actor "Usuario\nNo Autenticado" as Guest <<Visitante>>
+actor "Usuario\nAutenticado" as User <<Autenticado>>
+actor "TheCatAPI" as CatAPI <<Sistema Externo>>
+actor "MongoDB" as DB <<Base de Datos>>
+
+rectangle "Cat Explorer App" as System {
+
+  package "Autenticación" {
+    usecase "Registrarse" as UC_REG
+    usecase "Iniciar Sesión" as UC_LOGIN
+    usecase "Cerrar Sesión" as UC_LOGOUT
+    usecase "Validar Credenciales" as UC_VALIDATE
+    usecase "Generar Token JWT" as UC_JWT
+    usecase "Hashear Contraseña" as UC_HASH
+  }
+
+  package "Exploración de Razas" {
+    usecase "Explorar Razas" as UC_EXPLORE
+    usecase "Seleccionar Raza" as UC_SELECT
+    usecase "Ver Imágenes\nde Raza" as UC_IMAGES
+    usecase "Ver Información\nDetallada" as UC_INFO
+    usecase "Buscar Razas\npor Nombre" as UC_SEARCH
+    usecase "Ver Tabla\nde Razas" as UC_TABLE
+  }
+
+  package "Perfil" {
+    usecase "Ver Perfil\nde Usuario" as UC_PROFILE
+  }
+}
+
+' --- Relaciones Guest ---
+Guest --> UC_REG
+Guest --> UC_LOGIN
+Guest --> UC_EXPLORE
+Guest --> UC_SEARCH
+
+' --- Relaciones User ---
+User --> UC_EXPLORE
+User --> UC_SEARCH
+User --> UC_PROFILE
+User --> UC_LOGOUT
+
+' --- Includes / Extends ---
+UC_EXPLORE ..> UC_TABLE : <<include>>
+UC_EXPLORE ..> UC_SELECT : <<extend>>
+UC_SELECT ..> UC_IMAGES : <<include>>
+UC_SELECT ..> UC_INFO : <<include>>
+UC_LOGIN ..> UC_VALIDATE : <<include>>
+UC_LOGIN ..> UC_JWT : <<include>>
+UC_REG ..> UC_HASH : <<include>>
+UC_REG ..> UC_JWT : <<include>>
+
+' --- Sistemas Externos ---
+CatAPI <.. UC_EXPLORE : <<consulta>>
+CatAPI <.. UC_IMAGES : <<consulta>>
+CatAPI <.. UC_SEARCH : <<consulta>>
+DB <.. UC_VALIDATE : <<consulta>>
+DB <.. UC_REG : <<almacena>>
+DB <.. UC_PROFILE : <<consulta>>
+
+legend right
+  |= Símbolo |= Significado |
+  | →  | Asociación directa |
+  | ..> <<include>> | Caso incluido siempre |
+  | ..> <<extend>> | Caso opcional/condicional |
+  | ..> <<consulta>> | Interacción con sistema externo |
+end legend
+
+@enduml

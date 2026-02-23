@@ -1,0 +1,154 @@
+@startuml sequence-breeds
+!include visio-theme.iuml
+
+title Diagrama de Secuencia — Exploración y Búsqueda de Razas
+caption UML 2.5 · Prueba Técnica XpertGroup
+
+actor "Usuario" as User
+participant "BreedExplorer\nComponent" as Explorer <<Page>>
+participant "BreedSearch\nComponent" as SearchPage <<Page>>
+participant "BreedService" as BreedSvc <<Service>>
+participant "ImageService" as ImgSvc <<Service>>
+participant "BreedController" as BreedCtrl <<Express>>
+participant "ImageController" as ImgCtrl <<Express>>
+participant "UseCases" as UC <<Application>>
+participant "CatApiServiceImpl" as CatApi <<Adapter>>
+participant "TheCatAPI" as ExtAPI <<Externa>>
+
+== Vista 1: Explorar Razas (Carga Inicial) ==
+
+User -> Explorer : Navega a /breeds
+activate Explorer
+
+Explorer -> BreedSvc : getBreeds()
+activate BreedSvc
+
+BreedSvc -> BreedCtrl : GET /api/breeds
+activate BreedCtrl
+
+BreedCtrl -> UC : getBreedsUC.execute()
+activate UC
+
+UC -> CatApi : getBreeds()
+activate CatApi
+
+CatApi -> ExtAPI : GET /v1/breeds\nheader: x-api-key
+activate ExtAPI
+ExtAPI --> CatApi : Breed[]
+deactivate ExtAPI
+
+CatApi --> UC : Breed[]
+deactivate CatApi
+
+UC --> BreedCtrl : Breed[]
+deactivate UC
+
+BreedCtrl --> BreedSvc : 200 Breed[]
+deactivate BreedCtrl
+
+BreedSvc --> Explorer : Observable<Breed[]>
+deactivate BreedSvc
+
+Explorer -> Explorer : breeds.set(data)\nloading.set(false)
+Explorer --> User : Muestra dropdown\n+ tabla de razas
+deactivate Explorer
+
+== Vista 1: Seleccionar Raza (Ver Imágenes + Info) ==
+
+User -> Explorer : Selecciona raza del dropdown\no click en fila de la tabla
+activate Explorer
+
+Explorer -> Explorer : selectedBreed.set(breed)\nloadingImages.set(true)
+
+Explorer -> ImgSvc : getImagesByBreedId(breedId)
+activate ImgSvc
+
+ImgSvc -> ImgCtrl : GET /api/imagesbybreedid\n?breed_id=...
+activate ImgCtrl
+
+ImgCtrl -> UC : getImagesByBreedUC.execute(breedId)
+activate UC
+
+UC -> CatApi : getImagesByBreedId(breedId, 10)
+activate CatApi
+
+CatApi -> ExtAPI : GET /v1/images/search\n?breed_ids=...&limit=10
+activate ExtAPI
+ExtAPI --> CatApi : CatImage[]
+deactivate ExtAPI
+
+CatApi --> UC : CatImage[]
+deactivate CatApi
+
+UC --> ImgCtrl : CatImage[]
+deactivate UC
+
+ImgCtrl --> ImgSvc : 200 CatImage[]
+deactivate ImgCtrl
+
+ImgSvc --> Explorer : Observable<CatImage[]>
+deactivate ImgSvc
+
+Explorer -> Explorer : images.set(data)\nloadingImages.set(false)
+Explorer -> Explorer : scrollIntoView('smooth')
+Explorer --> User : Carrusel de imágenes\n+ tarjeta de información\n+ enlace Wikipedia
+deactivate Explorer
+
+== Vista 2: Buscar Razas por Nombre ==
+
+User -> SearchPage : Navega a /breeds/search
+activate SearchPage
+SearchPage -> BreedSvc : getBreeds()
+BreedSvc --> SearchPage : Breed[] (todas)
+SearchPage --> User : Tabla completa + buscador
+deactivate SearchPage
+
+User -> SearchPage : Escribe "bengal" + Enter
+activate SearchPage
+
+SearchPage -> BreedSvc : searchBreeds("bengal")
+activate BreedSvc
+
+BreedSvc -> BreedCtrl : GET /api/breeds/search?q=bengal
+activate BreedCtrl
+
+BreedCtrl -> UC : searchBreedsUC.execute("bengal")
+activate UC
+
+UC -> CatApi : searchBreeds("bengal")
+activate CatApi
+
+CatApi -> ExtAPI : GET /v1/breeds/search?q=bengal
+activate ExtAPI
+ExtAPI --> CatApi : Breed[]
+deactivate ExtAPI
+
+CatApi --> UC : Breed[]
+deactivate CatApi
+
+UC --> BreedCtrl : Breed[]
+deactivate UC
+
+BreedCtrl --> BreedSvc : 200 Breed[]
+deactivate BreedCtrl
+
+BreedSvc --> SearchPage : Observable<Breed[]>
+deactivate BreedSvc
+
+SearchPage -> SearchPage : filteredBreeds.set(data)
+SearchPage --> User : Tabla filtrada (1 resultado)
+deactivate SearchPage
+
+note over User, SearchPage
+  El botón X (clear) restaura
+  allBreeds sin petición HTTP
+end note
+
+legend right
+  |= Símbolo |= Significado |
+  | == ... == | Separador de flujos |
+  | →  | Llamada síncrona |
+  | note | Nota informativa |
+end legend
+
+@enduml

@@ -1,0 +1,103 @@
+@startuml deployment
+!include visio-theme.iuml
+
+title Diagrama de Despliegue — Infraestructura Docker
+caption UML 2.5 · Prueba Técnica XpertGroup
+
+' ==========================================
+'  CLIENTE
+' ==========================================
+node "Navegador Web" as Browser <<Device>> {
+  artifact "Angular SPA" as SPA <<bundle>> {
+    component "AppComponent" as App
+    component "Router" as Router
+    component "AuthInterceptor" as Intcpt
+  }
+  note right of SPA
+    Servido por ng serve (dev)
+    o nginx (producción)
+    Puerto: 4200
+  end note
+}
+
+' ==========================================
+'  DOCKER HOST
+' ==========================================
+node "Docker Host" as DockerHost <<Server>> {
+
+  node "docker-compose" as Compose <<Orchestrator>> #F2F2F2 {
+
+    node "Backend Container" as BackendContainer <<Container>> {
+      artifact "Node.js + Express" as NodeApp <<runtime>> {
+        component "Express Server" as Express
+        component "Routes" as Routes
+        component "Controllers" as Ctrls
+        component "Use Cases" as UseCases
+        component "CatApiServiceImpl" as CatImpl
+        component "MongoUserRepository" as MongoImpl
+      }
+      note right of NodeApp
+        Imagen: node:20-alpine
+        Puerto: 3000
+        Env: .env
+      end note
+    }
+
+    node "MongoDB Container" as MongoContainer <<Container>> {
+      database "MongoDB 7" as Mongo <<Database>> {
+        collections "users" as UsersCol
+      }
+      note right of Mongo
+        Imagen: mongo:7
+        Puerto: 27017
+        Auth: root:password123
+        DB: prueba_tecnica
+      end note
+    }
+  }
+}
+
+' ==========================================
+'  SERVICIOS EXTERNOS
+' ==========================================
+cloud "Internet" as Internet {
+  node "TheCatAPI" as CatAPI <<External Service>> {
+    component "REST API\nv1" as CatRest
+  }
+  note bottom of CatAPI
+    https://api.thecatapi.com/v1
+    Auth: x-api-key header
+  end note
+}
+
+' ==========================================
+'  CONEXIONES
+' ==========================================
+
+SPA -down-> Express : **HTTP REST**\nhttp://localhost:3000/api\nJSON
+
+Express -down-> Routes : routing
+Routes -down-> Ctrls : dispatch
+Ctrls -down-> UseCases : execute
+
+CatImpl -right-> CatRest : **HTTPS**\nGET /breeds\nGET /images/search
+
+MongoImpl -down-> Mongo : **mongodb://**\nmongoose\npuerto 27017
+
+Intcpt ..> Express : Authorization:\nBearer <JWT>
+
+' ==========================================
+'  VOLÚMENES
+' ==========================================
+storage "Docker Volume\nmongodb_data" as Vol <<Volume>>
+Mongo --> Vol : /data/db
+
+legend right
+  |= Nodo |= Tecnología |= Puerto |
+  | Browser | Angular 21 | 4200 |
+  | Backend | Node.js 20 + Express | 3000 |
+  | MongoDB | MongoDB 7 | 27017 |
+  | TheCatAPI | REST API | 443 (HTTPS) |
+end legend
+
+@enduml

@@ -1,0 +1,136 @@
+@startuml component
+!include visio-theme.iuml
+
+title Diagrama de Componentes — Arquitectura del Sistema
+caption UML 2.5 · Prueba Técnica XpertGroup
+
+package "<<SPA>> Frontend — Angular" as FE #F2F2F2 {
+
+  package "Core" as FE_Core {
+    [AuthGuard] <<Guard>>
+    [AuthInterceptor] <<Interceptor>>
+    [AuthService] <<Service>>
+  }
+
+  package "Feature: Breeds" as FE_Breeds {
+    package "Pages" {
+      [BreedExplorerComponent] <<Page>>
+      [BreedSearchComponent] <<Page>>
+    }
+    package "Components" {
+      [BreedSelectorComponent] <<Dumb>>
+      [BreedCarouselComponent] <<Dumb>>
+      [BreedInfoCardComponent] <<Dumb>>
+      [BreedTableComponent] <<Dumb>>
+    }
+    [BreedService] <<Service>>
+    [ImageService] <<Service>>
+  }
+
+  package "Feature: Auth" as FE_Auth {
+    [LoginComponent] <<Page>>
+    [RegisterComponent] <<Page>>
+  }
+
+  package "Feature: Profile" as FE_Profile {
+    [UserProfileComponent] <<Page>>
+  }
+}
+
+package "<<REST API>> Backend — Node.js / Express" as BE #F2F2F2 {
+
+  package "Presentation" as BE_Pres {
+    [BreedController] <<Controller>>
+    [ImageController] <<Controller>>
+    [UserController] <<Controller>>
+    [ErrorHandler] <<Middleware>>
+  }
+
+  package "Application" as BE_App {
+    [GetBreedsUseCase] <<UseCase>>
+    [GetBreedByIdUseCase] <<UseCase>>
+    [SearchBreedsUseCase] <<UseCase>>
+    [GetImagesByBreedUseCase] <<UseCase>>
+    [LoginUseCase] <<UseCase>>
+    [RegisterUseCase] <<UseCase>>
+  }
+
+  package "Domain" as BE_Domain {
+    [ICatApiService] <<Interface>>
+    [IUserRepository] <<Interface>>
+    [IHashService] <<Interface>>
+    [Breed] <<Entity>>
+    [User] <<Entity>>
+    [CatImage] <<Entity>>
+    [DomainError] <<Exception>>
+  }
+
+  package "Infrastructure" as BE_Infra {
+    [CatApiServiceImpl] <<Adapter>>
+    [MongoUserRepository] <<Adapter>>
+    [BcryptHashService] <<Adapter>>
+    [DIContainer] <<Factory>>
+  }
+}
+
+cloud "TheCatAPI\napi.thecatapi.com" as CatAPI #FCE4D6
+database "MongoDB\nprueba_tecnica" as MongoDB #E2EFDA
+
+' --- Frontend interno ---
+[BreedExplorerComponent] --> [BreedSelectorComponent]
+[BreedExplorerComponent] --> [BreedCarouselComponent]
+[BreedExplorerComponent] --> [BreedInfoCardComponent]
+[BreedExplorerComponent] --> [BreedTableComponent]
+[BreedSearchComponent] --> [BreedTableComponent]
+
+[BreedExplorerComponent] ..> [BreedService] : usa
+[BreedExplorerComponent] ..> [ImageService] : usa
+[BreedSearchComponent] ..> [BreedService] : usa
+[LoginComponent] ..> [AuthService] : usa
+[RegisterComponent] ..> [AuthService] : usa
+[UserProfileComponent] ..> [AuthService] : usa
+[AuthInterceptor] ..> [AuthService] : lee token
+
+' --- Frontend → Backend ---
+[BreedService] --> [BreedController] : HTTP GET\n/api/breeds
+[ImageService] --> [ImageController] : HTTP GET\n/api/imagesbybreedid
+[AuthService] --> [UserController] : HTTP GET\n/api/login · /api/register
+
+' --- Backend interno ---
+[BreedController] --> [GetBreedsUseCase]
+[BreedController] --> [GetBreedByIdUseCase]
+[BreedController] --> [SearchBreedsUseCase]
+[ImageController] --> [GetImagesByBreedUseCase]
+[UserController] --> [LoginUseCase]
+[UserController] --> [RegisterUseCase]
+
+[GetBreedsUseCase] ..> [ICatApiService]
+[GetBreedByIdUseCase] ..> [ICatApiService]
+[SearchBreedsUseCase] ..> [ICatApiService]
+[GetImagesByBreedUseCase] ..> [ICatApiService]
+[LoginUseCase] ..> [IUserRepository]
+[LoginUseCase] ..> [IHashService]
+[RegisterUseCase] ..> [IUserRepository]
+[RegisterUseCase] ..> [IHashService]
+
+[CatApiServiceImpl] ..|> [ICatApiService] : implements
+[MongoUserRepository] ..|> [IUserRepository] : implements
+[BcryptHashService] ..|> [IHashService] : implements
+
+[DIContainer] --> [CatApiServiceImpl] : crea
+[DIContainer] --> [MongoUserRepository] : crea
+[DIContainer] --> [BcryptHashService] : crea
+
+' --- Backend → Externos ---
+[CatApiServiceImpl] --> CatAPI : HTTPS
+[MongoUserRepository] --> MongoDB : mongoose
+
+legend right
+  |= Color |= Significado |
+  | <#D6E4F0> | Componente interno |
+  | <#FCE4D6> | API externa |
+  | <#E2EFDA> | Base de datos |
+  | <#F2F2F2> | Paquete/módulo |
+end legend
+
+@enduml

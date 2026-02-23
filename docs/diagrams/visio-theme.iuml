@@ -1,0 +1,164 @@
+' ============================================================
+' Tema Visual Estilo Microsoft Visio — Paleta Azul Corporativa
+' Compatible con UML 2.5 / PlantUML
+' ============================================================
+
+!define BLUE_DARK   #1F4E79
+!define BLUE_MED    #2E75B6
+!define BLUE_LIGHT  #D6E4F0
+!define BLUE_ACCENT #4472C4
+!define WHITE       #FFFFFF
+!define GRAY_BG     #F2F2F2
+!define GRAY_BORDER #BFBFBF
+!define GRAY_TEXT   #404040
+!define GREEN       #548235
+!define GREEN_LIGHT #E2EFDA
+!define ORANGE      #ED7D31
+!define ORANGE_LIGHT #FCE4D6
+!define RED         #C00000
+!define RED_LIGHT   #FCE4EC
+
+' --- Global ---
+skinparam backgroundColor WHITE
+skinparam defaultFontName "Segoe UI"
+skinparam defaultFontSize 12
+skinparam defaultFontColor GRAY_TEXT
+skinparam shadowing true
+skinparam roundCorner 8
+skinparam wrapWidth 200
+
+' --- Class ---
+skinparam class {
+  BackgroundColor BLUE_LIGHT
+  BorderColor BLUE_DARK
+  FontColor GRAY_TEXT
+  HeaderBackgroundColor BLUE_MED
+  HeaderFontColor WHITE
+  FontSize 11
+  AttributeFontSize 10
+  StereotypeFontSize 10
+  StereotypeFontColor BLUE_DARK
+  ArrowColor BLUE_DARK
+}
+
+' --- Interface ---
+skinparam interface {
+  BackgroundColor WHITE
+  BorderColor BLUE_ACCENT
+  FontColor GRAY_TEXT
+}
+
+' --- Component ---
+skinparam component {
+  BackgroundColor BLUE_LIGHT
+  BorderColor BLUE_DARK
+  FontColor GRAY_TEXT
+  StereotypeFontColor BLUE_DARK
+}
+
+' --- Package ---
+skinparam package {
+  BackgroundColor GRAY_BG
+  BorderColor BLUE_DARK
+  FontColor BLUE_DARK
+  StereotypeFontColor BLUE_DARK
+}
+
+' --- Rectangle ---
+skinparam rectangle {
+  BackgroundColor BLUE_LIGHT
+  BorderColor BLUE_DARK
+  FontColor GRAY_TEXT
+  StereotypeFontColor BLUE_DARK
+  RoundCorner 10
+}
+
+' --- Node ---
+skinparam node {
+  BackgroundColor BLUE_LIGHT
+  BorderColor BLUE_DARK
+  FontColor GRAY_TEXT
+  StereotypeFontColor BLUE_DARK
+}
+
+' --- Database ---
+skinparam database {
+  BackgroundColor GREEN_LIGHT
+  BorderColor GREEN
+  FontColor GRAY_TEXT
+}
+
+' --- Cloud ---
+skinparam cloud {
+  BackgroundColor ORANGE_LIGHT
+  BorderColor ORANGE
+  FontColor GRAY_TEXT
+}
+
+' --- Actor ---
+skinparam actor {
+  BackgroundColor BLUE_ACCENT
+  BorderColor BLUE_DARK
+  FontColor GRAY_TEXT
+}
+
+' --- UseCase ---
+skinparam usecase {
+  BackgroundColor BLUE_LIGHT
+  BorderColor BLUE_MED
+  FontColor GRAY_TEXT
+  StereotypeFontColor BLUE_DARK
+}
+
+' --- Sequence ---
+skinparam sequence {
+  ArrowColor BLUE_DARK
+  LifeLineBorderColor BLUE_MED
+  LifeLineBackgroundColor BLUE_LIGHT
+  ParticipantBackgroundColor BLUE_LIGHT
+  ParticipantBorderColor BLUE_DARK
+  ParticipantFontColor GRAY_TEXT
+  ActorBackgroundColor BLUE_ACCENT
+  ActorBorderColor BLUE_DARK
+  BoxBackgroundColor GRAY_BG
+  BoxBorderColor BLUE_DARK
+  GroupBackgroundColor GRAY_BG
+  GroupBorderColor BLUE_MED
+  DividerBackgroundColor BLUE_LIGHT
+  DividerBorderColor BLUE_MED
+  DividerFontColor BLUE_DARK
+}
+
+' --- Note ---
+skinparam note {
+  BackgroundColor #FFFFCC
+  BorderColor BLUE_ACCENT
+  FontColor GRAY_TEXT
+  FontSize 10
+}
+
+' --- Arrow ---
+skinparam arrow {
+  Color BLUE_DARK
+  FontColor GRAY_TEXT
+  FontSize 10
+}
+
+' --- Legend ---
+skinparam legend {
+  BackgroundColor WHITE
+  BorderColor GRAY_BORDER
+  FontColor GRAY_TEXT
+}
+
+' --- Activity ---
+skinparam activity {
+  BackgroundColor BLUE_LIGHT
+  BorderColor BLUE_DARK
+  FontColor GRAY_TEXT
+  DiamondBackgroundColor ORANGE_LIGHT
+  DiamondBorderColor ORANGE
+  StartColor BLUE_DARK
+  EndColor BLUE_DARK
+  BarColor BLUE_DARK
+}

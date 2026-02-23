@@ -1,0 +1,121 @@
+@startuml sequence-auth
+!include visio-theme.iuml
+
+title Diagrama de Secuencia — Autenticación (Login y Registro)
+caption UML 2.5 · Prueba Técnica XpertGroup
+
+actor "Usuario" as User
+participant "LoginComponent\nRegisterComponent" as FE <<Angular>>
+participant "AuthService" as AuthSvc <<Service>>
+participant "UserController" as Ctrl <<Express>>
+participant "LoginUseCase\nRegisterUseCase" as UC <<UseCase>>
+participant "BcryptHashService" as Bcrypt <<Service>>
+database "MongoDB" as DB <<users>>
+
+== Flujo de Login ==
+
+User -> FE : Ingresa email y contraseña
+activate FE
+
+FE -> AuthSvc : login(email, password)
+activate AuthSvc
+
+AuthSvc -> Ctrl : GET /api/login\n?email=...&password=...
+activate Ctrl
+
+Ctrl -> UC : loginUC.execute({ email, password })
+activate UC
+
+UC -> DB : findByEmail(email)
+activate DB
+DB --> UC : User | null
+deactivate DB
+
+alt Usuario no encontrado
+  UC --> Ctrl : throw AuthError(401)
+  Ctrl --> AuthSvc : 401 Unauthorized
+  AuthSvc --> FE : Error
+  FE --> User : "Credenciales inválidas"
+else Usuario encontrado
+  UC -> Bcrypt : compare(password, user.password)
+  activate Bcrypt
+  Bcrypt --> UC : boolean
+  deactivate Bcrypt
+
+  alt Contraseña incorrecta
+    UC --> Ctrl : throw AuthError(401)
+    Ctrl --> AuthSvc : 401 Unauthorized
+    AuthSvc --> FE : Error
+    FE --> User : "Credenciales inválidas"
+  else Contraseña correcta
+    UC -> UC : jwt.sign({ id, email }, secret, { expiresIn: '24h' })
+    UC --> Ctrl : { user, token }
+    deactivate UC
+    Ctrl --> AuthSvc : 200 { user, token }
+    deactivate Ctrl
+    AuthSvc -> AuthSvc : localStorage.setItem('token', token)
+    AuthSvc -> AuthSvc : user.set(user)
+    AuthSvc --> FE : AuthResponse
+    deactivate AuthSvc
+    FE --> User : Redirige a /breeds
+    deactivate FE
+  end
+end
+
+== Flujo de Registro ==
+
+User -> FE : Ingresa nombre, email y contraseña
+activate FE
+
+FE -> AuthSvc : register(email, password, nombre)
+activate AuthSvc
+
+AuthSvc -> Ctrl : GET /api/register\n?email=...&password=...&nombre=...
+activate Ctrl
+
+Ctrl -> UC : registerUC.execute({ email, password, nombre })
+activate UC
+
+UC -> DB : findByEmail(email)
+activate DB
+DB --> UC : User | null
+deactivate DB
+
+alt Email ya existe
+  UC --> Ctrl : throw ConflictError(409)
+  Ctrl --> AuthSvc : 409 Conflict
+  AuthSvc --> FE : Error
+  FE --> User : "El email ya está registrado"
+else Email disponible
+  UC -> Bcrypt : hash(password)
+  activate Bcrypt
+  Bcrypt --> UC : hashedPassword
+  deactivate Bcrypt
+
+  UC -> DB : create({ email, hashedPassword, nombre })
+  activate DB
+  DB --> UC : User
+  deactivate DB
+
+  UC --> Ctrl : UserWithoutPassword
+  deactivate UC
+
+  Ctrl --> AuthSvc : 201 { user }
+  deactivate Ctrl
+
+  AuthSvc --> FE : Success
+  deactivate AuthSvc
+
+  FE --> User : Redirige a /auth/login
+  deactivate FE
+end
+
+legend right
+  |= Símbolo |= Significado |
+  | alt / else | Flujo alternativo |
+  | →  | Llamada síncrona |
+  | ← - | Respuesta |
+  | == ... == | Separador de flujos |
+end legend
+
+@enduml
