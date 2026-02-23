@@ -1,0 +1,183 @@
+@use '@angular/material' as mat;
+
+// === Apple HIG Design Tokens ===
+:root {
+  // Typography (System font stack)
+  --font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+
+  // Apple Color System (Light)
+  --color-primary: #007AFF;
+  --color-success: #34C759;
+  --color-warning: #FF9500;
+  --color-error: #FF3B30;
+
+  --color-label: #000000;
+  --color-label-secondary: rgba(60, 60, 67, 0.60);
+  --color-label-tertiary: rgba(60, 60, 67, 0.30);
+
+  --color-bg-primary: #FFFFFF;
+  --color-bg-secondary: #F2F2F7;
+  --color-bg-grouped: #F2F2F7;
+
+  --color-separator: rgba(60, 60, 67, 0.12);
+  --color-fill: rgba(120, 120, 128, 0.20);
+  --color-fill-secondary: rgba(120, 120, 128, 0.16);
+  --color-fill-tertiary: rgba(118, 118, 128, 0.12);
+
+  // 8pt Spacing Grid
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-10: 2.5rem;
+  --space-12: 3rem;
+  --space-16: 4rem;
+
+  // Border Radius (Apple standard)
+  --radius-sm: 0.5rem;
+  --radius-md: 0.625rem;
+  --radius-lg: 0.75rem;
+  --radius-xl: 1rem;
+
+  // Easing (Spring-like)
+  --ease-out: cubic-bezier(0, 0, 0.58, 1.0);
+  --ease-spring: cubic-bezier(0.22, 1.0, 0.36, 1.0);
+  --transition-fast: 150ms var(--ease-out);
+  --transition-normal: 250ms var(--ease-out);
+  --transition-slow: 350ms var(--ease-spring);
+
+  // Shadows
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.08), 0 1px 2px rgba(0, 0, 0, 0.04);
+  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.08), 0 2px 4px rgba(0, 0, 0, 0.04);
+  --shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.12), 0 4px 8px rgba(0, 0, 0, 0.06);
+}
+
+// === Angular Material Theme ===
+html {
+  @include mat.theme((
+    color: (
+      primary: mat.$azure-palette,
+      tertiary: mat.$blue-palette,
+    ),
+    typography: Roboto,
+    density: 0,
+  ));
+}
+
+// === Base Reset ===
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+html, body {
+  height: 100%;
+  margin: 0;
+  font-family: var(--font-family);
+  color: var(--color-label);
+  background: var(--color-bg-secondary);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+// === Accessibility: Focus Visible ===
+:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 4px rgba(0, 122, 255, 0.35);
+  border-radius: inherit;
+}
+
+// === Reduced Motion ===
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+// === Material Overrides (Apple HIG alignment) ===
+
+// Cards: 12px radius, subtle shadow
+.mat-mdc-card {
+  border-radius: var(--radius-lg) !important;
+  box-shadow: var(--shadow-sm) !important;
+  transition: transform var(--transition-fast), box-shadow var(--transition-fast);
+
+  &:hover {
+    box-shadow: var(--shadow-md) !important;
+  }
+}
+
+// Buttons: 12px radius, 44px min touch target
+.mat-mdc-raised-button,
+.mat-mdc-flat-button,
+.mat-mdc-stroked-button {
+  border-radius: var(--radius-lg) !important;
+  min-height: 2.75rem;
+  font-weight: 600 !important;
+  letter-spacing: -0.02em !important;
+  transition: opacity var(--transition-fast), transform var(--transition-fast) !important;
+
+  &:active {
+    transform: scale(0.98);
+  }
+}
+
+.mat-mdc-icon-button {
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+}
+
+// Form fields: 10px radius
+.mat-mdc-form-field {
+  .mdc-text-field--outlined .mdc-notched-outline .mdc-notched-outline__leading {
+    border-radius: var(--radius-md) 0 0 var(--radius-md) !important;
+  }
+  .mdc-text-field--outlined .mdc-notched-outline .mdc-notched-outline__trailing {
+    border-radius: 0 var(--radius-md) var(--radius-md) 0 !important;
+  }
+}
+
+// Tables: subtle rows, 44px min height
+.mat-mdc-row {
+  min-height: 2.75rem;
+  transition: background var(--transition-fast);
+
+  &:hover {
+    background: rgba(0, 122, 255, 0.04);
+  }
+}
+
+.mat-mdc-header-cell {
+  font-weight: 600;
+  color: var(--color-label);
+  letter-spacing: -0.01em;
+}
+
+.mat-mdc-cell {
+  color: var(--color-label-secondary);
+}
+
+// Toolbar
+.mat-toolbar {
+  font-family: var(--font-family) !important;
+}
+
+// Snackbar
+.mat-mdc-snack-bar-container {
+  border-radius: var(--radius-lg) !important;
+}
+
+// Chips
+.mat-mdc-chip {
+  border-radius: var(--radius-sm) !important;
+}
+
+// Menu
+.mat-mdc-menu-panel {
+  border-radius: var(--radius-lg) !important;
+  box-shadow: var(--shadow-lg) !important;
+}
