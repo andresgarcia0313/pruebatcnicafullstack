@@ -1,0 +1,48 @@
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: redirect-https
+  namespace: prueba-tecnica
+spec:
+  redirectScheme:
+    permanent: true
+    scheme: https
+---
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: gatos-http-redirect
+  namespace: prueba-tecnica
+spec:
+  entryPoints:
+    - web
+  routes:
+    - kind: Rule
+      match: Host(`gatos.ingeniumcodex.com`)
+      middlewares:
+        - name: redirect-https
+      services:
+        - name: gatos-frontend
+          port: 80
+---
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: gatos-https
+  namespace: prueba-tecnica
+spec:
+  entryPoints:
+    - websecure
+  routes:
+    - kind: Rule
+      match: Host(`gatos.ingeniumcodex.com`) && PathPrefix(`/api`)
+      services:
+        - name: gatos-backend
+          port: 3000
+    - kind: Rule
+      match: Host(`gatos.ingeniumcodex.com`)
+      services:
+        - name: gatos-frontend
+          port: 80
+  tls:
+    certResolver: letsencrypt
