@@ -1,0 +1,64 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+out-tsc/
+tmp/
+bazel-out/
+
+# Environment
+.env
+.env.*
+!.env.example
+
+# IDE
+.idea/
+.vscode/
+*.sublime-workspace
+*.launch
+
+# Angular
+.angular/cache
+
+# Coverage & logs
+coverage/
+*.log
+npm-debug.log
+yarn-error.log
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Documentos personales/legales
+Autorizacion*.pdf
+
+# Docker volumes
+mongo-data/
+
+# Claude AI / Anthropic
+CLAUDE.md
+.claude/
+.claude.json
+.claudeignore
+
+# Cursor AI
+.cursor/
+.cursorignore
+.cursorindexingignore
+
+# Aider
+.aider*
+
+# Copilot
+.github/copilot*
+.copilot/
+
+# Windsurf / Codeium
+.windsurf/
+.codeium/
+
+# General AI
+.ai/
+.prompts/
